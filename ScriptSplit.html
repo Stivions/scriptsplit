@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<!--
+# ScriptSplit
+1. Abre este HTML en un navegador moderno, sin instalar nada.
+2. Pega un guion con etiquetas EN: / ES: o elige el orden alternado.
+3. Revisa las dos pistas y descarga los TXT UTF-8. Los avisos bloquean la descarga.
+Sin conexión, sin almacenamiento y sin traducción automática.
+-->
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>ScriptSplit · Narración EN / ES</title>
+<style>
+:root{color-scheme:dark;--ink:#edf6ed;--soft:#aebfb3;--paper:#111b16;--edge:#35483e;--mint:#a3f5bf}
+*{box-sizing:border-box}
+body{margin:0;background:#0b120f;color:var(--ink);font:16px/1.55 system-ui,sans-serif}
+main{max-width:1060px;margin:auto;padding:clamp(17px,4vw,45px)}
+header{margin-bottom:1.5rem}.tag{display:inline-block;background:#203629;color:var(--mint);border-radius:99px;padding:4px 12px;font-size:.78rem}
+h1{font-size:clamp(2.4rem,7vw,4.5rem);line-height:1;margin:.35em 0 .2em;letter-spacing:-.075em}
+p{margin:.4rem 0;color:var(--soft)}.panel{background:var(--paper);border:1px solid var(--edge);border-radius:18px;padding:clamp(12px,3vw,24px);margin-bottom:1rem}
+.controls{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin:.6rem 0}
+label{font-weight:650}select,button{font:inherit;color:inherit;background:#172720;border:1px solid var(--edge);padding:7px 12px;border-radius:8px}
+button{cursor:pointer}button:not(:disabled):hover{border-color:var(--mint)}button:disabled{opacity:.5;cursor:not-allowed}
+textarea{width:100%;resize:vertical;min-height:10rem;background:#0b1510;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:12px;font: .95rem/1.45 ui-monospace,monospace}
+textarea:focus-visible,button:focus-visible,select:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.output{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}.output h2{font-size:1.1rem;margin:.2rem 0 .6rem}.output textarea{min-height:8rem}
+.status{color:var(--mint);min-height:1.6rem}.warnings{margin:0;color:#ffce8e;padding-left:1.5rem;overflow-wrap:anywhere}
+@media(max-width:660px){.output{grid-template-columns:1fr}}
+</style>
+</head><body><main>
+<header><span class="tag">EN / ES · FUERA DE LÍNEA</span><h1>ScriptSplit</h1><p>Un guion bilingüe entra. Dos pistas de texto salen.</p></header>
+<section class="panel" aria-label="Entrada">
+<label for="input">Pega tu guion</label>
+<div class="controls"><label for="mode">Formato</label><select id="mode"><option value="labels">Etiquetas EN: / ES:</option><option value="enes">Alternado: inglés primero</option><option value="esen">Alternado: español primero</option></select><button id="sample" type="button">Cargar ejemplo</button><button id="clear" type="button">Limpiar</button></div>
+<textarea id="input" spellcheck="false" aria-describedby="help" placeholder="EN: The cave is quiet.&#10;ES: La cueva está tranquila."></textarea>
+<p id="help">Una frase o bloque por línea. Las líneas vacías no cuentan. La vista previa se actualiza al escribir.</p>
+<p class="status" id="status" role="status"></p><ul class="warnings" id="warnings"></ul>
+</section>
+<div class="output">
+<section class="panel"><h2><label for="out-en">Inglés</label></h2><textarea id="out-en" readonly spellcheck="false"></textarea><button id="save-en" type="button">Descargar inglés (.txt)</button></section>
+<section class="panel"><h2><label for="out-es">Español</label></h2><textarea id="out-es" readonly spellcheck="false"></textarea><button id="save-es" type="button">Descargar español (.txt)</button></section></div>
+<details><summary>Instrucciones y límites</summary><p>Abre este archivo en un navegador, elige el formato y pega el texto. En modo con etiquetas, alterna EN: y ES: dentro de cada par; puedes empezar con cualquier idioma. En modo alternado, conserva el mismo orden para todos los pares. Las etiquetas no se aceptan en este modo. Corrige los avisos antes de descargar ambas pistas en UTF-8.</p><p>No traduce ni adivina el idioma. En modo alternado, un número par de líneas omitidas o una línea omitida en medio pueden alterar los pares sin dar una pista detectable. Para un guion irregular, usa etiquetas. Nada se guarda ni se envía.</p></details>
+<noscript>Activa JavaScript para separar el guion localmente.</noscript>
+</main>
+<script>
+"use strict";
+// parser:start
+function splitScript(raw, mode) {
+  const output={en:[], es:[], warnings:[], pairs:0};
+  const tag=/^\s*(EN|ES)\s*:[ \t]?/i;
+  let pending=null;
+  const first=mode==="esen"?"es":"en";
+  const second=first==="en"?"es":"en";
+  function report(n, msg){output.warnings.push("Línea "+n+": "+msg);}
+  function add(lang, text, n){
+    output[lang].push(text);
+    if(pending && pending.lang!==lang){output.pairs++;pending=null;return;}
+    if(pending)report(pending.n,"falta su pareja "+(lang==="en"?"ES":"EN")+" antes de la siguiente línea del mismo idioma.");
+    pending={lang,n};
+  }
+  let i=0;
+  raw.replace(/^\uFEFF/,"").split(/\r\n?|\n/).forEach((line,index)=>{
+    if(!line.trim())return;
+    const n=index+1, match=tag.exec(line);
+    if(mode==="labels"){
+      if(!match){report(n,"sin etiqueta EN: o ES:.");return;}
+      const lang=match[1].toLowerCase(), text=line.slice(match[0].length);
+      if(!text.trim()){report(n,"etiqueta sin texto.");return;}
+      add(lang,text,n);
+    }else{
+      const lang=i++%2===0?first:second;
+      if(match){report(n,"hay una etiqueta: cambia al modo con etiquetas o quítala.");return;}
+      add(lang,line,n);
+    }
+  });
+  if(pending)report(pending.n,"el último par está incompleto.");
+  return output;
+}
+// parser:end
+const get=id=>document.getElementById(id);
+const input=get("input"), mode=get("mode"), warn=get("warnings");
+const demo={
+ labels:["EN: The cave is quiet.","ES: La cueva está tranquila.","EN: Keep the torch close.","ES: Mantén la antorcha cerca."],
+ enes:["The cave is quiet.","La cueva está tranquila.","Keep the torch close.","Mantén la antorcha cerca."],
+ esen:["La cueva está tranquila.","The cave is quiet.","Mantén la antorcha cerca.","Keep the torch close."]
+};
+function update(){
+  const r=splitScript(input.value,mode.value);
+  warn.replaceChildren();
+  for(const message of r.warnings.slice(0,100)){const li=document.createElement("li");li.textContent=message;warn.append(li);}
+  if(r.warnings.length>100){const li=document.createElement("li");li.textContent="Y "+(r.warnings.length-100)+" avisos más.";warn.append(li);}
+  for(const lang of ["en","es"]){
+    get("out-"+lang).value=r[lang].join("\n");
+    get("save-"+lang).disabled=!r[lang].length || !!r.warnings.length;
+  }
+  get("status").textContent=!input.value.trim()?"Sin texto por separar.":r.warnings.length?"Revisa los avisos antes de descargar.":r.pairs+" "+(r.pairs===1?"par listo.":"pares listos.");
+}
+function save(lang){
+  if(get("save-"+lang).disabled)return;
+  const blob=new Blob([get("out-"+lang).value+"\n"],{type:"text/plain;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  a.href=url;a.download="narracion-"+lang+".txt";
+  document.body.append(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+get("sample").addEventListener("click",()=>{input.value=demo[mode.value].join("\n");update();input.focus();});
+get("clear").addEventListener("click",()=>{input.value="";update();input.focus();});
+input.addEventListener("input",update);
+mode.addEventListener("change",update);
+for(const lang of ["en","es"])get("save-"+lang).addEventListener("click",()=>save(lang));
+update();
+</script></body></html>
